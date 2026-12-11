@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel do Ponto</title>
+  <meta name="theme-color" content="#1e293b">
+  <link rel="manifest" href="painel.webmanifest">
+  <link rel="icon" href="painel-192.png">
+  <link rel="apple-touch-icon" href="painel-apple.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Painel Ponto">
+  <style>
+    :root {
+      --bg: #f3f4f6; --card: #fff; --txt: #111827; --muted: #6b7280; --line: #e5e7eb;
+      --pri: #1e293b; --acc: #0f766e; --ok: #15803d; --okbg: #dcfce7; --err: #b91c1c; --errbg: #fee2e2;
+      --warn: #92400e; --warnbg: #fef3c7; --cinza: #f3f4f6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--txt);
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      background: var(--pri); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 0;
+      position: sticky; top: 0; z-index: 5;
+    }
+    .topo { display: flex; align-items: center; gap: 12px; max-width: 1000px; margin: 0 auto; }
+    .topo h1 { font-size: 18px; margin: 0; flex: 1; }
+    .topo a, .topo button { color: #cbd5e1; font-size: 14px; text-decoration: none; background: none; border: 0; cursor: pointer; padding: 6px 0; }
+    nav { display: flex; gap: 4px; max-width: 1000px; margin: 10px auto 0; overflow-x: auto; }
+    nav button {
+      background: none; border: 0; color: #94a3b8; font-size: 15px; font-weight: 600; padding: 10px 14px;
+      border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+    }
+    nav button.ativo { color: #fff; border-bottom-color: #2dd4bf; }
+    main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.07); margin-bottom: 14px; }
+    .oculto { display: none !important; }
+    .msg { border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: none; }
+    .msg.err { display: block; background: var(--errbg); color: var(--err); }
+    .msg.ok { display: block; background: var(--okbg); color: var(--ok); }
+    input, select {
+      font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--txt);
+    }
+    button.pri {
+      background: var(--acc); color: #fff; border: 0; border-radius: 10px; padding: 11px 18px; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    button.sec {
+      background: #fff; color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    .filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .filtros label { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; gap: 4px; color: var(--muted); }
+    /* login */
+    .login { max-width: 360px; margin: 12vh auto 0; text-align: center; }
+    .login img { width: 72px; height: 72px; border-radius: 18px; }
+    .login h2 { margin: 12px 0 4px; }
+    .login input { width: 100%; margin: 16px 0 12px; }
+    .login button { width: 100%; }
+    .login label.lembrar { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; color: var(--muted); font-size: 14px; }
+    /* hoje */
+    .contadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .contador { background: var(--card); border-radius: 14px; padding: 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+    .contador b { display: block; font-size: 28px; line-height: 1.1; }
+    .contador span { font-size: 13px; color: var(--muted); }
+    .pessoas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .pessoa { background: var(--card); border-radius: 14px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+    .pessoa .linha1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pessoa h3 { margin: 0; font-size: 16px; }
+    .selo { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .selo.trabalhando { background: var(--okbg); color: var(--ok); }
+    .selo.fora { background: var(--cinza); color: #374151; }
+    .selo.sem_ponto { background: var(--warnbg); color: var(--warn); }
+    .pessoa .info { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+    .pessoa ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .pessoa li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .pessoa li b { font-variant-numeric: tabular-nums; }
+    .end { color: var(--muted); }
+    .end a { color: var(--acc); }
+    /* tabelas */
+    .tabela { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); padding: 8px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+    td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tr.pend td { background: var(--warnbg); }
+    tr.clicavel { cursor: pointer; }
+    tr.clicavel:hover td { background: #f9fafb; }
+    .vazio { text-align: center; color: var(--muted); padding: 24px; }
+    .atualizado { color: var(--muted); font-size: 13px; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    @media (max-width: 640px) {
+      .esconde-cel { display: none; }
+      td, th { padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Login -->
+<div class="login" id="telaLogin">
+  <img src="painel-192.png" alt="">
+  <h2>Painel do Ponto</h2>
+  <div style="color:var(--muted)">Área do gestor</div>
+  <div class="msg" id="msgLogin" style="margin-top:14px"></div>
+  <input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password">
+  <button class="pri" id="btnEntrar" onclick="entrar()">Entrar</button>
+  <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar neste aparelho</label>
+</div>
+
+<!-- Painel -->
+<div id="telaPainel" class="oculto">
+  <header>
+    <div class="topo">
+      <h1>Painel do Ponto</h1>
+      <a id="linkPlanilha" href="#" target="_blank" rel="noopener">Planilha ↗</a>
+      <button onclick="sair()">Sair</button>
+    </div>
+    <nav>
+      <button data-aba="hoje" class="ativo">Hoje</button>
+      <button data-aba="registros">Registros</button>
+      <button data-aba="mes">Horas do mês</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="msg" id="msg"></div>
+
+    <!-- HOJE -->
+    <section id="aba-hoje">
+      <p class="atualizado"><span id="hojeQuando">Carregando…</span><button class="sec" onclick="carregarHoje()">Atualizar</button></p>
+      <div class="contadores">
+        <div class="contador"><b id="cTrab">–</b><span>Trabalhando</span></div>
+        <div class="contador"><b id="cFora">–</b><span>Saíram / intervalo</span></div>
+        <div class="contador"><b id="cSem">–</b><span>Sem ponto hoje</span></div>
+      </div>
+      <div class="pessoas" id="pessoas"></div>
+    </section>
+
+    <!-- REGISTROS -->
+    <section id="aba-registros" class="oculto">
+      <div class="card filtros">
+        <label>De <input type="date" id="fDe"></label>
+        <label>Até <input type="date" id="fAte"></label>
+        <label>Funcionário <select id="fNome"><option value="">Todos</option></select></label>
+        <button class="pri" onclick="carregarRegistros()">Buscar</button>
+        <button class="sec" id="btnCsv" onclick="baixarCsv()" disabled>Baixar planilha (CSV)</button>
+      </div>
+      <div class="card tabela">
+        <p class="atualizado" id="regTotal"></p>
+        <table>
+          <thead><tr><th>Data</th><th>Hora</th><th>Funcionário</th><th>Tipo</th><th>Endereço</th></tr></thead>
+          <tbody id="regCorpo"><tr><td colspan="5" class="vazio">Escolha o período e toque em Buscar.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MÊS -->
+    <section id="aba-mes" class="oculto">
+      <div class="card filtros">
+        <label>Mês <input type="month" id="fMes"></label>
+        <button class="pri" onclick="carregarMes()">Ver horas</button>
+        <button class="sec" id="btnFechamento" onclick="gerarFechamento()">Gerar aba de fechamento na planilha</button>
+      </div>
+      <div class="card tabela">
+        <p class="atualizado">Toque num funcionário para ver os dias. Linhas amarelas = pendência (esqueceu de bater ou intervalo curto).</p>
+        <table>
+          <thead><tr><th>Funcionário</th><th>Dias</th><th>Horas trabalhadas</th><th class="esconde-cel">Dom./feriado</th><th class="esconde-cel">Noturnas</th><th>Pendências</th></tr></thead>
+          <tbody id="mesCorpo"><tr><td colspan="6" class="vazio">Escolha o mês e toque em Ver horas.</td></tr></tbody>
+        </table>
+      </div>
+      <div class="card tabela oculto" id="mesDetalheCard">
+        <h3 id="mesDetalheTitulo" style="margin:0 0 10px"></h3>
+        <table>
+          <thead><tr><th>Data</th><th>Marcações</th><th>Horas</th><th class="esconde-cel">Intervalo</th><th class="esconde-cel">Noturnas</th><th>Obs.</th></tr></thead>
+          <tbody id="mesDetalheCorpo"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hm = min => { min = Math.round(min || 0); return Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0'); };
+  const mem = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: k => { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  let senha = '';
+  let timerHoje = null;
+  let ultimosRegistros = [];
+  let dadosMes = null;
+
+  function msg(id, texto, tipo) {
+    const el = $(id); el.className = 'msg' + (texto ? ' ' + tipo : ''); el.textContent = texto || '';
+  }
+  const api = (acao, dados) => pontoApi(acao, Object.assign({ senha }, dados || {}));
+  function linkMapa(r) {
+    const txt = r.endereco || (r.lat != null ? 'ver no mapa' : '—');
+    if (r.lat == null || r.lng == null) return esc(txt);
+    return `<a href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank" rel="noopener">${esc(txt)}</a>`;
+  }
+  const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+  // ---------- Login ----------
+  async function entrar(automatico) {
+    const s = automatico ? mem.get('painel_senha') : $('senha').value;
+    if (!s) { if (!automatico) msg('msgLogin', 'Digite a senha.', 'err'); return; }
+    const btn = $('btnEntrar'); btn.disabled = true; btn.textContent = 'Entrando…';
+    try {
+      senha = s;
+      const r = await api('painel_entrar');
+      if ($('lembrar').checked || automatico) mem.set('painel_senha', s); else mem.del('painel_senha');
+      $('linkPlanilha').href = r.planilha;
+      $('telaLogin').classList.add('oculto');
+      $('telaPainel').classList.remove('oculto');
+      abrirAba('hoje');
+    } catch (e) {
+      senha = '';
+      if (automatico) mem.del('painel_senha');
+      msg('msgLogin', e.message, 'err');
+    } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+  }
+  $('senha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+  function sair() {
+    mem.del('painel_senha'); senha = ''; clearInterval(timerHoje);
+    $('senha').value = ''; $('telaPainel').classList.add('oculto'); $('telaLogin').classList.remove('oculto');
+  }
+
+  // ---------- Abas ----------
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => abrirAba(b.dataset.aba));
+  function abrirAba(aba) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
+    ['hoje', 'registros', 'mes'].forEach(a => $('aba-' + a).classList.toggle('oculto', a !== aba));
+    msg('msg', '');
+    clearInterval(timerHoje);
+    if (aba === 'hoje') { carregarHoje(); timerHoje = setInterval(carregarHoje, 60000); }
+    if (aba === 'registros' && !ultimosRegistros.length) carregarRegistros();
+    if (aba === 'mes' && !dadosMes) carregarMes();
+  }
+
+  // ---------- Hoje ----------
+  async function carregarHoje() {
+    try {
+      const d = await api('painel_hoje');
+      const cont = { trabalhando: 0, fora: 0, sem_ponto: 0 };
+      d.pessoas.forEach(p => cont[p.situacao]++);
+      $('cTrab').textContent = cont.trabalhando; $('cFora').textContent = cont.fora; $('cSem').textContent = cont.sem_ponto;
+      $('hojeQuando').textContent = 'Atualizado em ' + d.agora + ' (atualiza sozinho a cada minuto)';
+      const ordem = { trabalhando: 0, fora: 1, sem_ponto: 2 };
+      d.pessoas.sort((a, b) => ordem[a.situacao] - ordem[b.situacao] || a.nome.localeCompare(b.nome, 'pt-BR'));
+      $('pessoas').innerHTML = d.pessoas.map(p => {
+        const selo = { trabalhando: 'Trabalhando', fora: 'Fora', sem_ponto: 'Sem ponto' }[p.situacao];
+        const info = p.situacao === 'trabalhando' ? `Desde ${p.desde} · ${hm(p.minutos)} trabalhadas hoje`
+          : p.situacao === 'fora' ? `Última saída ${p.desde} · ${hm(p.minutos)} trabalhadas hoje`
+          : 'Ainda não registrou ponto hoje (pode ser folga)';
+        const lista = p.batidas.length ? '<ul>' + p.batidas.map(b =>
+          `<li><b>${esc(b.hora)}</b> ${esc(b.tipo)}<br><span class="end">📍 ${linkMapa(b)}</span></li>`).join('') + '</ul>' : '';
+        return `<div class="pessoa"><div class="linha1"><h3>${esc(p.nome)}</h3><span class="selo ${p.situacao}">${selo}</span></div>
+          <div class="info">${esc(info)}</div>${lista}</div>`;
+      }).join('') || '<div class="card vazio">Nenhum funcionário ativo.</div>';
+    } catch (e) { msg('msg', e.message, 'err'); }
+  }
+
+  // ---------- Registros ----------
+  async function carregarRegistros() {
+    if (!$('fDe').value) { $('fDe').value = hojeISO(); $('fAte').value = hojeISO(); }
+    $('regCorpo').innerHTML = '<tr><td colspan="5" class="vazio">Carregando…</td></tr>';
+    try {
+      const d = await api('painel_registros', { de: $('fDe').value, ate: $('fAte').value, nome: $('fNome').value });
+      const sel = $('fNome'), atualSel = sel.value;
+      sel.innerHTML = '<option value="">Todos</option>' + d.funcionarios.map(n => `<option>${esc(n)}</option>`).join('');
+      sel.value = atualSel;
+      ultimosRegistros = d.registros;
+      $('btnCsv').disabled = !d.registros.length;
+      $('regTotal').textContent = d.total + (d.total === 1 ? ' batida' : ' batidas') + (d.total > d.registros.length ? ` (mostrando as ${d.registros.length} mais recentes)` : '');
+      $('regCorpo').innerHTML = d.registros.map(r =>
+        `<tr><td class="num">${esc(r.data)}</td><td class="num"><b>${esc(r.hora)}</b></td><td>${esc(r.nome)}</td><td>${esc(r.tipo)}</td><td class="end">${linkMapa(r)}</td></tr>`
+      ).join('') || '<tr><td colspan="5" class="vazio">Nenhuma batida nesse período.</td></tr>';
+    } catch (e) { msg('msg', e.message, 'err'); $('regCorpo').innerHTML = ''; }
+  }
+  function baixarCsv() {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const linhas = [['Data', 'Hora', 'Funcionário', 'Tipo', 'Endereço', 'Latitude', 'Longitude']]
+      .concat(ultimosRegistros.map(r => [r.data, r.hora, r.nome, r.tipo, r.endereco, r.lat, r.lng]));
+    const csv = '﻿' + linhas.map(l => l.map(q).join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `ponto_${$('fDe').value}_a_${$('fAte').value}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // ---------- Horas do mês ----------
+  function mesEscolhido() {
+    if (!$('fMes').value) $('fMes').value = hojeISO().slice(0, 7);
+    const [ano, mes] = $('fMes').value.split('-').map(Number);
+    return { ano, mes };
+  }
+  async function carregarMes() {
+    const { ano, mes } = mesEscolhido();
+    $('mesCorpo').innerHTML = '<tr><td colspan="6" class="vazio">Calculando…</td></tr>';
+    $('mesDetalheCard').classList.add('oculto');
+    try {
+      dadosMes = await api('painel_mes', { ano, mes });
+      $('mesCorpo').innerHTML = dadosMes.resumo.map((t, i) =>
+        `<tr class="clicavel ${t.pend ? 'pend' : ''}" onclick="verDias(${i})"><td><b>${esc(t.nome)}</b></td><td class="num">${t.dias}</td>
+         <td class="num"><b>${hm(t.trab)}</b></td><td class="num esconde-cel">${hm(t.desc)}</td><td class="num esconde-cel">${hm(t.not)}</td>
+         <td class="num">${t.pend || '–'}</td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Sem dados.</td></tr>';
+    } catch (e) { msg('msg', e.message, 'err'); $('mesCorpo').innerHTML = ''; }
+  }
+  function verDias(i) {
+    const nome = dadosMes.resumo[i].nome;
+    const dias = dadosMes.detalhe.filter(x => x.nome === nome);
+    $('mesDetalheTitulo').textContent = nome + ' — ' + $('fMes').value.split('-').reverse().join('/');
+    $('mesDetalheCorpo').innerHTML = dias.map(x =>
+      `<tr class="${x.pendente ? 'pend' : ''}"><td class="num">${esc(x.data)} <span class="end">${esc(x.dia)}</span></td><td class="num">${esc(x.marcacoes)}</td>
+       <td class="num"><b>${hm(x.trab)}</b></td><td class="num esconde-cel">${hm(x.intervalo)}</td><td class="num esconde-cel">${hm(x.noturno)}</td>
+       <td>${esc([x.domFer ? 'Dom./feriado' : '', x.obs].filter(Boolean).join(' · '))}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="vazio">Nenhum dia trabalhado neste mês.</td></tr>';
+    $('mesDetalheCard').classList.remove('oculto');
+    $('mesDetalheCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function gerarFechamento() {
+    const { ano, mes } = mesEscolhido();
+    const btn = $('btnFechamento'); btn.disabled = true; btn.textContent = 'Gerando…';
+    try {
+      const r = await api('painel_fechamento', { ano, mes });
+      msg('msg', `Aba "${r.aba}" criada na planilha.`, 'ok');
+    } catch (e) { msg('msg', e.message, 'err'); }
+    finally { btn.disabled = false; btn.textContent = 'Gerar aba de fechamento na planilha'; }
+  }
+
+  // ---------- Início ----------
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (mem.get('painel_senha')) entrar(true);
+</script>
+</body>
+</html>
